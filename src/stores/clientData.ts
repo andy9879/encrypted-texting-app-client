@@ -64,10 +64,16 @@ export const useClientDataStore = defineStore("ClientDataStore", {
 	}),
 	actions: {
 		async loadData() {
-			this.data = (await window.manageFiles.getUserData(this.passwordHash)) as typeof this.data;
+			const storedData = await window.manageFiles.getUserData(this.passwordHash);
+
+			if (storedData === null) {
+				throw new Error("Local user data was not found");
+			}
+
+			this.data = storedData as typeof this.data;
 		},
 		async writeData() {
-			window.manageFiles.writeUserData(
+			await window.manageFiles.writeUserData(
 				JSON.parse(JSON.stringify(this.data)),
 				this.passwordHash,
 			);

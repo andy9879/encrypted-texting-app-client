@@ -25,19 +25,19 @@ if (stringToBoolean(process.env.ignoreCertificate)) {
 	app.commandLine.appendSwitch("ignore-certificate-errors");
 }
 
-let dataPath = null;
+let dataDirectory: string;
 
 if (stringToBoolean(process.env.localData)) {
-	dataPath = path.join(__dirname, "userData");
+	dataDirectory = path.join(__dirname, "userData");
 } else {
-	dataPath = app.getPath("userData");
+	dataDirectory = app.getPath("userData");
 }
 
-if (!fs.existsSync(dataPath)) {
-	fs.mkdirSync(dataPath);
+if (!fs.existsSync(dataDirectory)) {
+	fs.mkdirSync(dataDirectory, { recursive: true });
 }
 
-dataPath = path.join(dataPath, "userData.json");
+let dataPath = path.join(dataDirectory, "userData.json");
 
 //TODO Upgrade Hash
 
@@ -82,7 +82,7 @@ function getUserData(event, hash) {
 			decipher.write(encrypted, "base64");
 			decipher.end();
 		} else {
-			return null;
+			resolve(null);
 		}
 	});
 }
@@ -111,12 +111,10 @@ function writeUserData(event, data, hash) {
 }
 
 function changeUsername(event, username) {
-	//TODO make sure special chars are not allowed in user names
-	dataPath =
-		dataPath.replaceAll(/[^\\\/]*?\.json/gi, "") +
-		"userData-" +
-		username.replaceAll("/", "") +
-		".json";
+	dataPath = path.join(
+		dataDirectory,
+		`userData-${encodeURIComponent(username)}.json`,
+	);
 }
 
 function createKeyPair() {

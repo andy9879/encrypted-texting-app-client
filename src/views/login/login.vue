@@ -132,7 +132,7 @@ async function createAccount() {
 
 		clientData.passwordHash = sha256(loginFormData.value.password);
 
-		clientData.writeData();
+		await clientData.writeData();
 	} else if (res.status === "usernameExists") {
 		loadingWheel.value = false;
 		formError.value = "Username already exists";
@@ -164,15 +164,27 @@ async function login() {
 		return;
 	} else if (res.status === "successfullyLoggedIn") {
 		let userData = res;
-		await clientData.changeUsername(loginFormData.value.username);
-		clientData.passwordHash = sha256(loginFormData.value.password);
-		await clientData.loadData();
+
+		try {
+			await clientData.changeUsername(loginFormData.value.username);
+			clientData.passwordHash = sha256(loginFormData.value.password);
+			await clientData.loadData();
+		} catch (error) {
+			console.error("Failed to load local account data:", error);
+			formError.value = "Local account data could not be loaded";
+			loadingWheel.value = false;
+			return;
+		}
+
 		serverData.profilePicture = userData.profilePicture;
 		serverData.friendRequests.incoming = userData.friendRequests.incoming;
 		serverData.friendRequests.outgoing = userData.friendRequests.outgoing;
 		serverData.refreshToken = userData.refreshToken;
 		serverData.jwt = userData.jwt;
-		serverData.incomingMessages = userData.incomingMessages;
+		serverData.incomingMessages = userData.IncomingMessages;
+		clientData.data.id = userData.id;
+		clientData.data.username = userData.username;
+		await clientData.writeData();
 		connectToServer();
 
 		console.log("Logged In");
