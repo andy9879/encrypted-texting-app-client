@@ -35,7 +35,7 @@ export async function decrypt(hash, text) {
 export async function checkPreKeyBundles() {
 	let clientData = useClientDataStore();
 
-	let amountOfOneTimeKeys = Object.keys(clientData.data.keyBundles);
+	const amountOfOneTimeKeys = Object.keys(clientData.data.keyBundles).length;
 
 	if (amountOfOneTimeKeys > 1000) return;
 

@@ -166,8 +166,7 @@ function hkdf(event, input, info) {
 function encrypt(event, hash, text) {
 	let key = Base64.toUint8Array(hash);
 
-	let iv = Buffer.alloc(16);
-	iv = new Uint8Array(randomFillSync(iv));
+	const iv = randomFillSync(Buffer.alloc(16));
 
 	const cipher = createCipheriv("aes-256-cbc", key, iv);
 

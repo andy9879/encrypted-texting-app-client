@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { defineModel } from "vue";
 import { useClientDataStore } from "@/stores/clientData";
 import asyncProfilePicture from "@/components/asyncProfilePicture/asyncProfilePicture.vue";

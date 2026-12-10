@@ -54,22 +54,22 @@ export const useClientDataStore = defineStore("ClientDataStore", {
 					id: 0,
 				},
 			],
-			friends: [],
-			iK: {},
-			sK: {},
-			keyBundles: {},
-			id: null,
-			username: null,
+			friends: [] as Array<Record<string, any>>,
+			iK: {} as { priv?: string; pub?: string },
+			sK: {} as { priv?: string; pub?: string },
+			keyBundles: {} as Record<string, KeyPair & { id: string; iss: number }>,
+			id: null as number | string | null,
+			username: null as string | null,
 		},
 	}),
 	actions: {
 		async loadData() {
-			this.data = await window.manageFiles.getUserData(this.passwdHash);
+			this.data = (await window.manageFiles.getUserData(this.passwordHash)) as typeof this.data;
 		},
 		async writeData() {
 			window.manageFiles.writeUserData(
 				JSON.parse(JSON.stringify(this.data)),
-				this.passwdHash,
+				this.passwordHash,
 			);
 		},
 		async changeUsername(username) {

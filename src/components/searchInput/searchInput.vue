@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, defineProps, defineModel } from "vue";
 const model = defineModel(); // default modelValue
 

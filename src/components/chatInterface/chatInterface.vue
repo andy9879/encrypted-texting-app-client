@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import {
 	ref,
 	defineProps,
@@ -27,7 +27,7 @@ const messagesElementScroll = useScroll(messagesElement, {
 });
 
 const messages = computed(() => {
-	let messagesArr = props.incoming
+	let messagesArr: Array<Record<string, any>> = (props.incoming as Array<Record<string, any>>)
 		.map((message) => {
 			return {
 				...message,
@@ -35,7 +35,7 @@ const messages = computed(() => {
 			};
 		})
 		.concat(
-			props.outgoing.map((message) => {
+			(props.outgoing as Array<Record<string, unknown>>).map((message) => {
 				return {
 					...message,
 					type: "outgoing",

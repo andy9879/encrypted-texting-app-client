@@ -1,8 +1,8 @@
-<script setup>
+<script setup lang="ts">
 import { useServerDataStore } from "@/stores/serverData";
 import { useClientDataStore } from "@/stores/clientData";
 import router from "@/router";
-import { socket } from "@/scripts/socket.js";
+import { socket } from "@/scripts/socket";
 import { useTemplateRef, ref } from "vue";
 
 let serverData = useServerDataStore();
@@ -25,11 +25,11 @@ const profilePictureExample = ref("");
 // Posted by Dmitry Vasilev, modified by community. See post 'Timeline' for change history
 // Retrieved 2025-12-03, License - CC BY-SA 4.0
 
-const toBase64 = (file) =>
-	new Promise((resolve, reject) => {
+const toBase64 = (file: Blob) =>
+	new Promise<string>((resolve, reject) => {
 		const reader = new FileReader();
 		reader.readAsDataURL(file);
-		reader.onload = () => resolve(reader.result);
+		reader.onload = () => resolve(String(reader.result));
 		reader.onerror = reject;
 	});
 

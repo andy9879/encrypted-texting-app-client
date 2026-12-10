@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { v4 as uuid } from 'uuid'
 
@@ -6,7 +6,7 @@ import { useClientDataStore } from '@/stores/clientData'
 import { useServerDataStore } from '@/stores/serverData'
 
 import chatInterface from '@/components/chatInterface/chatInterface.vue'
-import { requestPreKeyBundle } from '@/scripts/serverApi.js'
+import { requestPreKeyBundle } from '@/scripts/serverApi'
 import {
 	getSharedSecret,
 	verifySig,

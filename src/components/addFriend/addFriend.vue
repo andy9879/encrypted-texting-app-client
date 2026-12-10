@@ -1,7 +1,7 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, defineProps, watch } from "vue";
 import searchInput from "@/components/searchInput/searchInput.vue";
-import { socket, socketGlobalListeners } from "@/scripts/socket";
+import { socket } from "@/scripts/socket";
 
 import { useServerDataStore } from "@/stores/serverData";
 import { findUser } from "@/scripts/serverApi";
@@ -9,7 +9,12 @@ import { findUser } from "@/scripts/serverApi";
 let serverData = useServerDataStore();
 
 const showNoUserFound = ref(false);
-const UserToAdd = ref({});
+const UserToAdd = ref<{
+	found?: boolean;
+	id?: number | string;
+	username?: string;
+	profilePicture?: string;
+}>({});
 
 const showFriendRequests = ref(true);
 

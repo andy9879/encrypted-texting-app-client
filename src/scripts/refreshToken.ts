@@ -8,6 +8,9 @@ const tokenRefreshMin = 4;
 let EnableRefresh = false;
 
 export { EnableRefresh as enableRefresh };
+export function setRefreshEnabled(enabled: boolean) {
+	EnableRefresh = enabled;
+}
 
 export async function refreshTokenTimer() {
 	let serverData = useServerDataStore();

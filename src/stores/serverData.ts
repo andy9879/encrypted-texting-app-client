@@ -13,13 +13,14 @@ export const useServerDataStore = defineStore('ServerDataStore', {
 			outgoing: []
 		},
 		incomingMessages: [],
-		otherUsersProfilePictures: {},
-		refreshToken: null,
-		jwt: null,
-		servers: {}
+		otherUsersProfilePictures: {} as Record<string, string>,
+		refreshToken: null as string | null,
+		jwt: null as string | null,
+		servers: {} as Record<string, any>,
+		friends: [] as Array<Record<string, any>>
 	}),
 	actions: {
-		async otherUserProfilePicture (username) {
+		async otherUserProfilePicture (username: string): Promise<string> {
 			let clientData = useClientDataStore()
 			if (clientData.data.username === username) {
 				return this.profilePicture

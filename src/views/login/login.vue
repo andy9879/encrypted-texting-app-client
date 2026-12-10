@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from "vue";
 // const fs = window.electron.fs;
 
@@ -10,7 +10,7 @@ import { useClientDataStore } from "@/stores/clientData";
 
 let clientData = useClientDataStore();
 
-import { socket, socketInit, socketGlobalListeners } from "@/scripts/socket";
+import { socket, socketInit } from "@/scripts/socket";
 import * as serverApi from "@/scripts/serverApi";
 
 import {
@@ -20,13 +20,13 @@ import {
 } from "@/scripts/manageKeys";
 
 import router from "@/router";
-import sha256 from "js-sha256";
+import { sha256 } from "js-sha256";
 
-import * as refreshToken from "@/scripts/refreshToken";
+import { setRefreshEnabled } from "@/scripts/refreshToken";
 
 async function connectToServer() {
 	//TODO Add error handling
-	refreshToken.enableRefresh = true;
+	setRefreshEnabled(true);
 
 	function connected() {
 		return new Promise((resolve) => {
@@ -130,7 +130,7 @@ async function createAccount() {
 
 		clientData.data.username = loginFormData.value.username;
 
-		clientData.passwdHash = sha256(loginFormData.value.password);
+		clientData.passwordHash = sha256(loginFormData.value.password);
 
 		clientData.writeData();
 	} else if (res.status === "usernameExists") {
@@ -165,7 +165,7 @@ async function login() {
 	} else if (res.status === "successfullyLoggedIn") {
 		let userData = res;
 		await clientData.changeUsername(loginFormData.value.username);
-		clientData.passwdHash = sha256(loginFormData.value.password);
+		clientData.passwordHash = sha256(loginFormData.value.password);
 		await clientData.loadData();
 		serverData.profilePicture = userData.profilePicture;
 		serverData.friendRequests.incoming = userData.friendRequests.incoming;

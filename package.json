@@ -2,14 +2,16 @@
 	"name": "encrypted-texting-app-client",
 	"version": "1.0.0",
 	"description": "encripted texting",
-	"main": "index.js",
+	"main": ".electron/index.js",
 	"scripts": {
 		"test": "echo \"Error: no test specified\" && exit 1",
-		"start": "vite build && electron .",
+		"typecheck": "vue-tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
+		"build:electron": "tsc -p tsconfig.electron.json",
+		"start": "yarn build && yarn build:electron && electron .",
 		"dev": "vite",
-		"build": "vite build",
+		"build": "vue-tsc --noEmit && vite build",
 		"preview": "vite preview",
-		"make": "vite build && electron-forge make"
+		"make": "yarn build && yarn build:electron && electron-forge make"
 	},
 	"author": {
 		"name": "Andrew Baumheckel",
@@ -29,7 +31,6 @@
 		"bootstrap-vue": "^2.23.1",
 		"crypto": "^1.0.1",
 		"crypto-js": "^4.2.0",
-		"electron": "^43.3.0",
 		"fs": "^0.0.1-security",
 		"get-stream": "^9.0.1",
 		"js-base64": "^3.7.8",
@@ -55,13 +56,18 @@
 		"@electron-forge/plugin-auto-unpack-natives": "^7.3.1",
 		"@electron-forge/plugin-fuses": "^7.3.1",
 		"@electron/fuses": "^1.8.0",
+		"@types/node": "^26.6.11",
+		"@types/sanitize-html": "^2.16.2",
 		"@vitejs/plugin-vue": "^5.0.4",
 		"@vitejs/plugin-vue-jsx": "^3.1.0",
 		"@vue/compiler-sfc": "^3.1.0",
 		"dotenv": "^16.4.5",
+		"electron": "^43.3.0",
 		"electron-squirrel-startup": "^1.0.0",
 		"sass": "^1.74.1",
 		"sass-loader": "^14.1.1",
-		"vite": "^5.2.8"
+		"typescript": "6.0.2",
+		"vite": "^5.2.8",
+		"vue-tsc": "^3.4.1"
 	}
 }

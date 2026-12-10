@@ -1,4 +1,4 @@
-import Vue, { createApp } from "vue";
+import Vue, { createApp } from "@vue/compat";
 import { createPinia } from "pinia";
 import vueClickOutsideElement from "vue-click-outside-element";
 

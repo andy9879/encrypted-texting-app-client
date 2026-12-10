@@ -1,6 +1,6 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted, ref, useTemplateRef, defineProps } from "vue";
-import Quill from "/node_modules/quill/dist/quill.js";
+import Quill from "quill";
 import Container from "quill/blots/container";
 import { parse } from "node-html-parser";
 import textIcon from "../icons/textIcon.vue";
