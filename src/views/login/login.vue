@@ -83,8 +83,10 @@ async function createAccount() {
 
 	loadingWheel.value = true;
 
-	serverApi.url = loginFormData.value.address;
-	serverApi.port = loginFormData.value.port;
+	serverApi.setServerConfig({
+		url: loginFormData.value.address,
+		port: loginFormData.value.port
+	});
 
 	let iK = await createKeyPair();
 
@@ -144,8 +146,10 @@ async function login() {
 	//TODO error handling for not being able to find userData file
 	loadingWheel.value = true;
 
-	serverApi.url = loginFormData.value.address;
-	serverApi.port = loginFormData.value.port;
+	serverApi.setServerConfig({
+		url: loginFormData.value.address,
+		port: loginFormData.value.port
+	});
 	try {
 		var res = await (await serverApi.login(loginFormData.value)).json();
 	} catch {

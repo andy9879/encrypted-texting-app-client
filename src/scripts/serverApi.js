@@ -15,6 +15,11 @@ function authHeader () {
 	return { authorization: `Bearer ${serverData.jwt}` }
 }
 
+export function setServerConfig ({url, port}) {
+	serverUrl = url
+	serverPort = port
+}
+
 export async function refreshToken () {
 	let serverData = useServerDataStore()
 
