@@ -32,7 +32,7 @@ coverage
 out/
 
 .history
-
+.electron
 certs
 
 *.env
