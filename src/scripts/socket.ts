@@ -1,4 +1,9 @@
 import { io } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
+import type {
+	ClientToServerEvents,
+	ServerToClientEvents
+} from '../../types/requests/socket'
 
 import { useClientDataStore } from '@/stores/clientData'
 
@@ -15,7 +20,8 @@ import {
 
 import { sanitize } from './sanitize'
 
-let socketInstance = null
+let socketInstance: Socket<ServerToClientEvents, ClientToServerEvents> =
+	null as unknown as Socket<ServerToClientEvents, ClientToServerEvents>
 
 function socketGlobalListeners () {
 	let clientData = useClientDataStore()
@@ -28,12 +34,10 @@ function socketGlobalListeners () {
 		let res = JSON.parse(JSON.stringify(req))
 
 		//TODO Remove this statement and all references to it
-		for (let type in req) {
-			for (let request of req[type]) {
-				request.profilePicture = await serverData.otherUserProfilePicture(
-					request.username
-				)
-			}
+		for (let request of [...req.incoming, ...req.outgoing]) {
+			request.profilePicture = await serverData.otherUserProfilePicture(
+				request.username
+			)
 		}
 
 		serverData.friendRequests = req
@@ -94,29 +98,46 @@ function socketGlobalListeners () {
 
 			let incoming = friend.privetMessage.incoming
 
-			if (incoming.decryptedMessageIds.includes(message.id)) {
+			if (
+				incoming.decryptedMessageIds.includes(message.id) ||
+				message.oKId === null ||
+				message.eK === null
+			) {
 				socket.emit('receivedPrivateMessage', message.id)
 				return
 			}
 
-			let oK = user.keyBundles[message.oKId]
+			const identityPrivateKey = user.iK.priv
+			const signedPrivateKey = user.sK.priv
+			const friendIdentityKey = friend.iK as string | undefined
+			const oneTimeKey = user.keyBundles[message.oKId]
+
+			if (
+				identityPrivateKey === undefined ||
+				signedPrivateKey === undefined ||
+				friendIdentityKey === undefined ||
+				oneTimeKey === undefined
+			) {
+				console.error('Cannot decrypt private message: key material is missing')
+				return
+			}
 
 			delete user.keyBundles[message.oKId]
 
 			let secret = null
 
 			let sharedSecretArr = await Promise.all([
-				getSharedSecret(user.iK.priv, message.eK),
-				getSharedSecret(user.sK.priv, friend.iK),
-				getSharedSecret(user.sK.priv, message.eK),
-				getSharedSecret(oK.priv, message.eK)
+				getSharedSecret(identityPrivateKey, message.eK),
+				getSharedSecret(signedPrivateKey, friendIdentityKey),
+				getSharedSecret(signedPrivateKey, message.eK),
+				getSharedSecret(oneTimeKey.priv, message.eK)
 			])
 
 			secret = await hkdf(
 				sharedSecretArr.reduce((newSecret, secret) => {
 					return newSecret + secret
 				}),
-				oK.id
+				oneTimeKey.id
 			)
 
 			incoming.decryptedMessageIds.push(message.id)
@@ -155,13 +176,14 @@ export function socketInit () {
 		extraHeaders: {
 			authorization: `bearer ${serverData.jwt}`
 		}
-	})
+	}) as Socket<ServerToClientEvents, ClientToServerEvents>
 
 	socketGlobalListeners()
 	updateAll()
 }
 
-export function refreshTokenHeader (newToken) {
+export function refreshTokenHeader (newToken: string) {
+	socketInstance.io.opts.extraHeaders ??= {}
 	socketInstance.io.opts.extraHeaders.authorization = `bearer ${newToken}`
 	socketInstance.disconnect()
 	socketInstance.connect()

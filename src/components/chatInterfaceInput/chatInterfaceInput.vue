@@ -1,25 +1,23 @@
 <script setup lang="ts">
 import { onMounted, ref, useTemplateRef, defineProps } from "vue";
 import Quill from "quill";
-import Container from "quill/blots/container";
 import { parse } from "node-html-parser";
 import textIcon from "../icons/textIcon.vue";
 
 const editor = useTemplateRef("editor");
 
-let quill = null;
+let quill: Quill | null = null;
 
-const props = defineProps({
-	send: Function,
-});
+const props = defineProps<{
+	send: (message: string) => void;
+}>();
 
 const showToolBar = ref(false);
 
 function OnSend() {
-	let html = editor.value?.innerHTML;
-	const root = parse(html);
-	let input = root.querySelector(".ql-editor")?.innerHTML;
-	quill.deleteText(0, quill.getLength());
+	const root = parse(editor.value?.innerHTML ?? "");
+	const input = root.querySelector(".ql-editor")?.innerHTML ?? "";
+	quill?.deleteText(0, quill.getLength());
 
 	props.send(input);
 }

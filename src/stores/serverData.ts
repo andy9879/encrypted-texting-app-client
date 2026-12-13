@@ -2,6 +2,12 @@
 import { defineStore } from 'pinia'
 import { getUserProfilePic } from '@/scripts/serverApi'
 import getStream from 'get-stream'
+import type {
+	Friend,
+	FriendRequests,
+	IncomingPrivateMessage,
+	ServerUpdate
+} from '../../types/common'
 
 import { useClientDataStore } from './clientData'
 
@@ -11,13 +17,13 @@ export const useServerDataStore = defineStore('ServerDataStore', {
 		friendRequests: {
 			incoming: [],
 			outgoing: []
-		},
-		incomingMessages: [],
+		} as FriendRequests,
+		incomingMessages: [] as IncomingPrivateMessage[],
 		otherUsersProfilePictures: {} as Record<string, string>,
 		refreshToken: null as string | null,
 		jwt: null as string | null,
-		servers: {} as Record<string, any>,
-		friends: [] as Array<Record<string, any>>
+		servers: {} as Record<string, ServerUpdate>,
+		friends: [] as Friend[]
 	}),
 	actions: {
 		async otherUserProfilePicture (username: string): Promise<string> {

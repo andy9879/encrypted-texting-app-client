@@ -2,33 +2,44 @@ import { addKeyBundle } from "./serverApi";
 import { useClientDataStore } from "@/stores/clientData";
 import { v4 as uuid } from "uuid";
 import { requestPreKeyBundle as requestPreKeyBundleReq } from "@/scripts/serverApi.js";
+import type {
+	AvailableKeyBundle,
+	KeySignature,
+	KeyBundleUpload,
+	StoredKeyBundle,
+	UserId,
+} from "../../types/common";
 
 export async function createKeyPair() {
 	return await window.manageKeys.createKeyPair();
 }
 
-export async function signKey(pub, priv) {
+export async function signKey(pub: string, priv: string) {
 	//TODO Hash pub key before siging
 	return await window.manageKeys.signKey(pub, priv);
 }
 
-export async function getSharedSecret(pub, priv) {
+export async function getSharedSecret(pub: string, priv: string) {
 	return await window.manageKeys.getSharedSecret(pub, priv);
 }
 
-export async function verifySig(sig, signedContent, pub) {
+export async function verifySig(
+	sig: KeySignature,
+	signedContent: string,
+	pub: string,
+) {
 	return await window.manageKeys.verifySig(sig, signedContent, pub);
 }
 
-export async function hkdf(input, info) {
+export async function hkdf(input: string, info: string) {
 	return await window.manageKeys.hkdf(input, info);
 }
 
-export async function encrypt(hash, text) {
+export async function encrypt(hash: string, text: string) {
 	return await window.manageKeys.encrypt(hash, text);
 }
 
-export async function decrypt(hash, text) {
+export async function decrypt(hash: string, text: string) {
 	return await window.manageKeys.decrypt(hash, text);
 }
 
@@ -39,7 +50,7 @@ export async function checkPreKeyBundles() {
 
 	if (amountOfOneTimeKeys > 1000) return;
 
-	let keyBundle = [];
+	let keyBundle: StoredKeyBundle[] = [];
 
 	for (let i = 0; i < 100; i++) {
 		let key = await window.manageKeys.createKeyPair();
@@ -56,20 +67,19 @@ export async function checkPreKeyBundles() {
 
 	clientData.writeData();
 
-	let pubKeyBundle = JSON.parse(JSON.stringify(keyBundle));
+	const publicKeyBundle: KeyBundleUpload[] = keyBundle.map((key) => ({
+		id: key.id,
+		pub: key.pub,
+	}));
 
-	pubKeyBundle = pubKeyBundle.map((key) => {
-		delete key.priv;
-		delete key.iss;
-		return key;
-	});
-
-	addKeyBundle(pubKeyBundle);
+	await addKeyBundle(publicKeyBundle);
 }
 
-export async function requestPreKeyBundle(userId) {
-	let req = await requestPreKeyBundleReq(userId);
-	if (req.status !== "successful") return null;
+export async function requestPreKeyBundle(
+	userId: UserId,
+): Promise<AvailableKeyBundle | null> {
+	const request = await requestPreKeyBundleReq(userId);
+	if (request.status !== "successful") return null;
 
-	let bundle = req.bundle;
+	return request.bundle;
 }

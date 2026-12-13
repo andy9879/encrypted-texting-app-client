@@ -10,7 +10,8 @@
     "outDir": ".electron",
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "strict": false
+    "strict": false,
+    "noImplicitAny": true
   },
   "include": ["index.ts", "preload.ts"]
 }

@@ -12,6 +12,7 @@ function logout() {
 	serverData.$reset();
 	clientData.$reset();
 	socket.disconnect();
+	socket.io.opts.extraHeaders ??= {};
 	socket.io.opts.extraHeaders.authorization = "";
 
 	router.push("/");
@@ -34,7 +35,9 @@ const toBase64 = (file: Blob) =>
 	});
 
 async function upload() {
-	const file = newProfilePicture.value.files[0];
+	const file = newProfilePicture.value?.files?.[0];
+	if (file === undefined) return;
+
 	profilePictureExample.value = await toBase64(file);
 	console.log(await toBase64(file));
 	socket.emit("changeProfilePicture", profilePictureExample.value);

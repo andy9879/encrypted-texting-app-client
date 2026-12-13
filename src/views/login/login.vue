@@ -29,7 +29,7 @@ async function connectToServer() {
 	setRefreshEnabled(true);
 
 	function connected() {
-		return new Promise((resolve) => {
+		return new Promise<void>((resolve) => {
 			//TODO setup listener before connection
 			socketInit();
 
@@ -101,16 +101,15 @@ async function createAccount() {
 	sK.sig = await signKey(sK.pub, iK.priv);
 
 	try {
-		var res = await (
-			await serverApi.createAccount({
-				...loginFormData.value,
-				iK: iK.pub,
-				sK: {
-					pub: sK.pub,
-					sig: sK.sig,
-				},
-			})
-		).json();
+		var res = await serverApi.createAccount({
+			username: loginFormData.value.username,
+			password: loginFormData.value.password,
+			iK: iK.pub,
+			sK: {
+				pub: sK.pub,
+				sig: sK.sig,
+			},
+		});
 	} catch {
 		loadingWheel.value = false;
 		formError.value = "Account creation failed";
@@ -151,7 +150,10 @@ async function login() {
 		port: loginFormData.value.port
 	});
 	try {
-		var res = await (await serverApi.login(loginFormData.value)).json();
+		var res = await serverApi.login({
+			username: loginFormData.value.username,
+			password: loginFormData.value.password,
+		});
 	} catch {
 		formError.value = "login failed";
 		loadingWheel.value = false;

@@ -1,7 +1,6 @@
 "use strict";
 // preload.js
-// All the Node.js APIs are available in the preload process.
-// It has the same sandbox as a Chrome extension.
+Object.defineProperty(exports, "__esModule", { value: true });
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("manageFiles", {
     getUserData: (hash) => ipcRenderer.invoke("getUserData", hash),

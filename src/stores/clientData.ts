@@ -1,5 +1,6 @@
 // stores/counter.js
 import { defineStore } from "pinia";
+import type { StoredKeyBundle } from "../../types/common";
 
 export const useClientDataStore = defineStore("ClientDataStore", {
 	state: () => ({
@@ -57,7 +58,7 @@ export const useClientDataStore = defineStore("ClientDataStore", {
 			friends: [] as Array<Record<string, any>>,
 			iK: {} as { priv?: string; pub?: string },
 			sK: {} as { priv?: string; pub?: string },
-			keyBundles: {} as Record<string, KeyPair & { id: string; iss: number }>,
+			keyBundles: {} as Record<string, StoredKeyBundle>,
 			id: null as number | string | null,
 			username: null as string | null,
 		},
@@ -78,7 +79,7 @@ export const useClientDataStore = defineStore("ClientDataStore", {
 				this.passwordHash,
 			);
 		},
-		async changeUsername(username) {
+		async changeUsername(username: string) {
 			await window.manageFiles.changeUsername(username);
 		},
 	},

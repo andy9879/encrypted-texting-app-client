@@ -50,20 +50,22 @@ watch(selectedFriendId, () => {
 	clientData.writeData()
 })
 
-async function send (text) {
-	//TODO better error handling when friendId is null
-	if (!showServer || selectedFriendId === null) return
+async function send (text: string) {
+	if (!showServer.value || selectedFriendId.value === null) return
 
 	let friend = clientData.data.friends.find(
 		friend => friend.id === selectedFriendId.value
 	)
+	if (friend === undefined) return
 
 	let outgoing = friend.privetMessage.outgoing
 
 	let secret = null
 
-	//TODO add error handling when request preKey Bundle fails
-	let keyBundle = (await requestPreKeyBundle(friend.id)).bundle
+	const keyBundleResponse = await requestPreKeyBundle(friend.id)
+	if (keyBundleResponse.status !== 'successful') return
+
+	let keyBundle = keyBundleResponse.bundle
 
 	let verify = await verifySig(keyBundle.sK.sig, keyBundle.sK.pub, friend.iK)
 
@@ -71,10 +73,12 @@ async function send (text) {
 	if (!verify) return
 
 	let eK = await createKeyPair()
+	const identityPrivateKey = clientData.data.iK.priv
+	if (identityPrivateKey === undefined) return
 
 	let sharedSecretArr = await Promise.all([
 		getSharedSecret(eK.priv, friend.iK),
-		getSharedSecret(clientData.data.iK.priv, keyBundle.sK.pub),
+		getSharedSecret(identityPrivateKey, keyBundle.sK.pub),
 		getSharedSecret(eK.priv, keyBundle.sK.pub),
 		getSharedSecret(eK.priv, keyBundle.oK.pub)
 	])
@@ -126,31 +130,33 @@ function deleteChat () {
 }
 
 const incomingMessages = computed(() => {
-	if (selectedFriend.value === null) {
-		return []
-	}
+	const friend = selectedFriend.value
+	if (friend === null) return []
 
-	return selectedFriend.value.privetMessage.incoming.messages.map(message => {
-		return {
-			...message,
-			userId: selectedFriend.value.id,
-			username: selectedFriend.value.username
+	return friend.privetMessage.incoming.messages.map(
+		(message: Record<string, unknown>) => {
+			return {
+				...message,
+				userId: friend.id,
+				username: friend.username
+			}
 		}
-	})
+	)
 })
 
 const outgoingMessages = computed(() => {
-	if (selectedFriend.value === null) {
-		return []
-	}
+	const friend = selectedFriend.value
+	if (friend === null) return []
 
-	return selectedFriend.value.privetMessage.outgoing.messages.map(message => {
-		return {
-			...message,
-			userId: clientData.data.id,
-			username: clientData.data.username
+	return friend.privetMessage.outgoing.messages.map(
+		(message: Record<string, unknown>) => {
+			return {
+				...message,
+				userId: clientData.data.id,
+				username: clientData.data.username
+			}
 		}
-	})
+	)
 })
 </script>
 
