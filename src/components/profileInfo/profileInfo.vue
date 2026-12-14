@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, watch } from "vue";
 import addFriend from "@/components/addFriend/addFriend.vue";
 import asyncProfilePicture from "@/components/asyncProfilePicture/asyncProfilePicture.vue";

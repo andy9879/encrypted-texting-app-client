@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { RouterLink, RouterView } from "vue-router";
 import { refreshTokenTimer } from "@/scripts/refreshToken";
 
@@ -10,5 +10,5 @@ refreshTokenTimer();
 </template>
 
 <style>
-@import "@/assets/main.scss";
+@import "@/assets/styles/main.scss";
 </style>

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { useServerDataStore } from "@/stores/serverData";
 
 const props = defineProps(["username", "width", "height"]);

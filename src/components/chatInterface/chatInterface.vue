@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import {
 	ref,
 	defineProps,
@@ -14,12 +14,12 @@ import nuke from "../icons/nuke.vue";
 
 import asyncProfilePicture from "@/components/asyncProfilePicture/asyncProfilePicture.vue";
 
-const props = defineProps({
-	send: Function,
-	deleteChat: Function,
-	incoming: Array,
-	outgoing: Array,
-});
+const props = defineProps<{
+	send: (message: string) => void;
+	deleteChat: () => void;
+	incoming: Array<Record<string, any>>;
+	outgoing: Array<Record<string, unknown>>;
+}>();
 const messagesElement = useTemplateRef("messages");
 
 const messagesElementScroll = useScroll(messagesElement, {
@@ -27,7 +27,7 @@ const messagesElementScroll = useScroll(messagesElement, {
 });
 
 const messages = computed(() => {
-	let messagesArr = props.incoming
+	let messagesArr: Array<Record<string, any>> = (props.incoming as Array<Record<string, any>>)
 		.map((message) => {
 			return {
 				...message,
@@ -35,7 +35,7 @@ const messages = computed(() => {
 			};
 		})
 		.concat(
-			props.outgoing.map((message) => {
+			(props.outgoing as Array<Record<string, unknown>>).map((message) => {
 				return {
 					...message,
 					type: "outgoing",
@@ -47,6 +47,8 @@ const messages = computed(() => {
 });
 
 function jumpToPresent() {
+	if (messagesElement.value === null) return;
+
 	messagesElementScroll.y.value = messagesElement.value.scrollHeight;
 }
 
@@ -59,6 +61,8 @@ onMounted(() => {
 	}, 100);
 
 	watch(messagesElementScroll.y, () => {
+		if (messagesElement.value === null) return;
+
 		if (
 			messagesElement.value.scrollHeight -
 				messagesElement.value.clientHeight -
@@ -78,7 +82,9 @@ onMounted(() => {
 	watch(messages, () => {
 		if (!disableAutoScroll.value) {
 			setTimeout(() => {
-				messagesElementScroll.y.value = messagesElement.value.scrollHeight;
+				if (messagesElement.value !== null) {
+					messagesElementScroll.y.value = messagesElement.value.scrollHeight;
+				}
 			}, 200);
 		}
 		messagesElementScroll.measure();

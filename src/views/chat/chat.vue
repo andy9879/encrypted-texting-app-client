@@ -1,90 +1,99 @@
-<script setup>
-import { ref, computed, watch } from "vue";
-import { v4 as uuid } from "uuid";
+<script setup lang="ts">
+import { ref, computed, watch } from 'vue'
+import { v4 as uuid } from 'uuid'
 
-import { useClientDataStore } from "@/stores/clientData";
+import { useClientDataStore } from '@/stores/clientData'
+import { useServerDataStore } from '@/stores/serverData'
 
-import chatInterface from "@/components/chatInterface/chatInterface.vue";
-import { requestPreKeyBundle } from "@/scripts/serverApi.js";
+import chatInterface from '@/components/chatInterface/chatInterface.vue'
+import { requestPreKeyBundle } from '@/scripts/serverApi'
 import {
 	getSharedSecret,
 	verifySig,
 	createKeyPair,
 	hkdf,
-	encrypt,
-} from "@/scripts/manageKeys.js";
-import { socket } from "@/scripts/socket";
-import profileInfo from "@/components/profileInfo/profileInfo.vue";
-import chatFriendsList from "@/components/chatFriendsList/chatFriendsList.vue";
-import { sanitize } from "@/scripts/sanitize";
+	encrypt
+} from '@/scripts/manageKeys.js'
+import { socket } from '@/scripts/socket'
+import profileInfo from '@/components/profileInfo/profileInfo.vue'
+import chatFriendsList from '@/components/chatFriendsList/chatFriendsList.vue'
+import { sanitize } from '@/scripts/sanitize'
+import chatChannelList from '@/components/chatChannelList/chatChannelList.vue'
+import addServer from '@/components/addServer/addServer.vue'
 
-let clientData = useClientDataStore();
+let clientData = useClientDataStore()
+let serverData = useServerDataStore()
 
-let showServer = ref(true);
-let selectedFriendId = ref(null);
+let showServer = ref(true)
+let selectedFriendId = ref(null)
+let showAddServer = ref(false)
 
 const selectedFriend = computed(() => {
-	if (selectedFriendId.value === null) return null;
+	if (selectedFriendId.value === null) return null
 
 	let friend = clientData.data.friends.find(
-		(friend) => friend.id === selectedFriendId.value,
-	);
+		friend => friend.id === selectedFriendId.value
+	)
 
-	return friend ?? null;
-});
+	return friend ?? null
+})
 
 watch(selectedFriendId, () => {
 	let friend = clientData.data.friends.find(
-		(friend) => friend.id === selectedFriendId.value,
-	);
+		friend => friend.id === selectedFriendId.value
+	)
 
-	if (friend === undefined) return;
+	if (friend === undefined) return
 
-	friend.privetMessage.incoming.unread = 0;
+	friend.privetMessage.incoming.unread = 0
 
-	clientData.writeData();
-});
+	clientData.writeData()
+})
 
-async function send(text) {
-	//TODO better error handling when friendId is null
-	if (!showServer || selectedFriendId === null) return;
+async function send (text: string) {
+	if (selectedFriendId.value === null) return
 
 	let friend = clientData.data.friends.find(
-		(friend) => friend.id === selectedFriendId.value,
-	);
+		friend => friend.id === selectedFriendId.value
+	)
+	if (friend === undefined) return
 
-	let outgoing = friend.privetMessage.outgoing;
+	let outgoing = friend.privetMessage.outgoing
 
-	let secret = null;
+	let secret = null
 
-	//TODO add error handling when request preKey Bundle fails
-	let keyBundle = (await requestPreKeyBundle(friend.id)).bundle;
+	const keyBundleResponse = await requestPreKeyBundle(friend.id)
+	if (keyBundleResponse.status !== 'successful') return
 
-	let verify = await verifySig(keyBundle.sK.sig, keyBundle.sK.pub, friend.iK);
+	let keyBundle = keyBundleResponse.bundle
+
+	let verify = await verifySig(keyBundle.sK.sig, keyBundle.sK.pub, friend.iK)
 
 	//TODO Better error handling when verify fails
-	if (!verify) return;
+	if (!verify) return
 
-	let eK = await createKeyPair();
+	let eK = await createKeyPair()
+	const identityPrivateKey = clientData.data.iK.priv
+	if (identityPrivateKey === undefined) return
 
 	let sharedSecretArr = await Promise.all([
 		getSharedSecret(eK.priv, friend.iK),
-		getSharedSecret(clientData.data.iK.priv, keyBundle.sK.pub),
+		getSharedSecret(identityPrivateKey, keyBundle.sK.pub),
 		getSharedSecret(eK.priv, keyBundle.sK.pub),
-		getSharedSecret(eK.priv, keyBundle.oK.pub),
-	]);
+		getSharedSecret(eK.priv, keyBundle.oK.pub)
+	])
 
 	secret = await hkdf(
 		sharedSecretArr.reduce((newSecret, secret) => {
-			return newSecret + secret;
+			return newSecret + secret
 		}),
-		keyBundle.oK.id,
-	);
+		keyBundle.oK.id
+	)
 
-	let encryptedText = await encrypt(secret, text);
+	let encryptedText = await encrypt(secret, text)
 
-	let time = Date.now();
-	let messageId = uuid();
+	let time = Date.now()
+	let messageId = uuid()
 
 	let message = {
 		id: messageId,
@@ -92,61 +101,63 @@ async function send(text) {
 		eK: eK?.pub ?? null,
 		oKId: keyBundle?.oK?.id ?? null,
 		to: friend.id,
-		time,
-	};
+		time
+	}
 
 	outgoing.messages.push({
 		text: sanitize(text),
 		time,
-		id: messageId,
-	});
+		id: messageId
+	})
 
-	clientData.writeData();
+	clientData.writeData()
 
-	socket.emit("sendPrivateMessage", message);
+	socket.emit('sendPrivateMessage', message)
 }
 
-function deleteChat() {
+function deleteChat () {
 	//TODO possibly deleted the recorded of decrypted ids to
 	let friend = clientData.data.friends.find(
-		(friend) => friend.id === selectedFriendId.value,
-	);
+		friend => friend.id === selectedFriendId.value
+	)
 
-	if (friend === undefined) return;
+	if (friend === undefined) return
 
-	friend.privetMessage.incoming.messages = [];
-	friend.privetMessage.outgoing.messages = [];
+	friend.privetMessage.incoming.messages = []
+	friend.privetMessage.outgoing.messages = []
 
-	clientData.writeData();
+	clientData.writeData()
 }
 
 const incomingMessages = computed(() => {
-	if (selectedFriend.value === null) {
-		return [];
-	}
+	const friend = selectedFriend.value
+	if (friend === null) return []
 
-	return selectedFriend.value.privetMessage.incoming.messages.map((message) => {
-		return {
-			...message,
-			userId: selectedFriend.value.id,
-			username: selectedFriend.value.username,
-		};
-	});
-});
+	return friend.privetMessage.incoming.messages.map(
+		(message: Record<string, unknown>) => {
+			return {
+				...message,
+				userId: friend.id,
+				username: friend.username
+			}
+		}
+	)
+})
 
 const outgoingMessages = computed(() => {
-	if (selectedFriend.value === null) {
-		return [];
-	}
+	const friend = selectedFriend.value
+	if (friend === null) return []
 
-	return selectedFriend.value.privetMessage.outgoing.messages.map((message) => {
-		return {
-			...message,
-			userId: clientData.data.id,
-			username: clientData.data.username,
-		};
-	});
-});
+	return friend.privetMessage.outgoing.messages.map(
+		(message: Record<string, unknown>) => {
+			return {
+				...message,
+				userId: clientData.data.id,
+				username: clientData.data.username
+			}
+		}
+	)
+})
 </script>
 
 <template>
@@ -154,20 +165,28 @@ const outgoingMessages = computed(() => {
 		<div class="content">
 			<div class="page-wrapper">
 				<div class="server-col">
-					<div class="row">
-						<div class="col-3">
-							<div class="server-icon-col-wrapper">
+					<div class="row" style="width: 100%">
+						<div class="col-3 server-icon-col-wrapper">
+							<div class="server-icon-col">
 								<div class="direct-message-wrapper">
 									<span
 										@click="showServer = !showServer"
 										class="pi pi-users direct-message"
 									></span>
 								</div>
-								<img width="48px" src="@/assets/testIcon.jpg" />
+								<div class="serverIcon" v-for="server of serverData.servers">
+									<img class="" src="@/assets/testIcon.jpg" />
+									<div>{{ server.title }}</div>
+								</div>
+								<div class="serverIcon" v-b-modal.addServer>
+									<b-icon icon="plus" scale="3"></b-icon>
+								</div>
 							</div>
 						</div>
 						<div class="col-9" style="padding: 0">
-							<div v-show="showServer">test</div>
+							<div v-show="showServer">
+								<chatChannelList />
+							</div>
 							<div v-show="!showServer">
 								<chatFriendsList v-model:selectedFriendId="selectedFriendId" />
 							</div>
@@ -192,9 +211,17 @@ const outgoingMessages = computed(() => {
 				></chat-interface>
 			</div>
 		</div>
+
+		<div>
+			<b-modal v-model="showAddServer" id="addServer" size="lg" title="Add Server">
+				{{ showAddServer }}
+				<addServer @close="showAddServer = false" />
+				<template #modal-footer></template>
+			</b-modal>
+		</div>
 	</div>
 </template>
 
 <style scoped>
-@import "chat.scss";
+@import 'chat.scss';
 </style>

@@ -1,15 +1,16 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, defineProps, watch } from "vue";
 import searchInput from "@/components/searchInput/searchInput.vue";
-import { socket, socketGlobalListeners } from "@/scripts/socket";
+import { socket } from "@/scripts/socket";
 
 import { useServerDataStore } from "@/stores/serverData";
 import { findUser } from "@/scripts/serverApi";
+import type { UserId, UserSummary } from "../../../types/common";
 
 let serverData = useServerDataStore();
 
 const showNoUserFound = ref(false);
-const UserToAdd = ref({});
+const UserToAdd = ref<Partial<UserSummary & { found: boolean }>>({});
 
 const showFriendRequests = ref(true);
 
@@ -21,7 +22,7 @@ const showCancelSearch = ref(false);
 //TODO make no user found look better
 //TODO Add Scroll bar for multiple search results for users
 //TODO Add popups for sending, denying , and accepting friend requests
-async function searchForUser(searchQuery) {
+async function searchForUser(searchQuery: string) {
 	let res = await findUser(searchQuery);
 	showFriendRequests.value = false;
 	showCancelSearch.value = true;
@@ -44,17 +45,19 @@ async function cancelSearch() {
 	showCancelSearch.value = false;
 }
 
-function sendFriendRequest(userId) {
+function sendFriendRequest(userId: UserId | undefined) {
+	if (userId === undefined) return;
+
 	socket.emit("FriendRequest", userId);
 	showFriendRequests.value = true;
 	showCancelSearch.value = false;
 }
 
-function acceptFriendRequest(userId) {
+function acceptFriendRequest(userId: UserId) {
 	socket.emit("acceptFriendRequest", userId);
 }
 
-function cancelFriendRequest(userId) {
+function cancelFriendRequest(userId: UserId) {
 	socket.emit("cancelFriendRequest", userId);
 }
 

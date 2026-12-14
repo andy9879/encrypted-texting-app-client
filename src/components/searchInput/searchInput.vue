@@ -1,12 +1,12 @@
-<script setup>
-import { ref, defineProps, defineModel } from "vue";
-const model = defineModel(); // default modelValue
+<script setup lang="ts">
+import { defineProps, defineModel } from "vue";
+const model = defineModel<string>({ default: "" });
 
-const props = defineProps({
-	search: Function,
-	showCancel: Boolean,
-	cancel: Function,
-});
+const props = defineProps<{
+	search: (query: string) => void;
+	showCancel: boolean;
+	cancel: () => void;
+}>();
 
 function search() {
 	props.search(model.value);

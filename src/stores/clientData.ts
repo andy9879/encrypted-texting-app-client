@@ -1,5 +1,6 @@
 // stores/counter.js
 import { defineStore } from "pinia";
+import type { StoredKeyBundle } from "../../types/common";
 
 export const useClientDataStore = defineStore("ClientDataStore", {
 	state: () => ({
@@ -54,25 +55,31 @@ export const useClientDataStore = defineStore("ClientDataStore", {
 					id: 0,
 				},
 			],
-			friends: [],
-			iK: {},
-			sK: {},
-			keyBundles: {},
-			id: null,
-			username: null,
+			friends: [] as Array<Record<string, any>>,
+			iK: {} as { priv?: string; pub?: string },
+			sK: {} as { priv?: string; pub?: string },
+			keyBundles: {} as Record<string, StoredKeyBundle>,
+			id: null as number | string | null,
+			username: null as string | null,
 		},
 	}),
 	actions: {
 		async loadData() {
-			this.data = await window.manageFiles.getUserData(this.passwdHash);
+			const storedData = await window.manageFiles.getUserData(this.passwordHash);
+
+			if (storedData === null) {
+				throw new Error("Local user data was not found");
+			}
+
+			this.data = storedData as typeof this.data;
 		},
 		async writeData() {
-			window.manageFiles.writeUserData(
+			await window.manageFiles.writeUserData(
 				JSON.parse(JSON.stringify(this.data)),
-				this.passwdHash,
+				this.passwordHash,
 			);
 		},
-		async changeUsername(username) {
+		async changeUsername(username: string) {
 			await window.manageFiles.changeUsername(username);
 		},
 	},

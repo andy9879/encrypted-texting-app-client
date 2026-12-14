@@ -1,5 +1,8 @@
 // main.js
 
+import type { IpcMainInvokeEvent } from "electron";
+import type { KeySignature } from "./types/common";
+
 // Modules to control application life and create native browser window
 const { app, BrowserWindow, ipcMain, Notification } = require("electron");
 const path = require("node:path");
@@ -16,34 +19,35 @@ const {
 
 let { secp256k1 } = require("@noble/curves/secp256k1");
 const { Base64 } = require("js-base64");
+const stringToBoolean = require("@kumarshanu/string-to-boolean");
 
 //TODO make dotenv files only included in building
 require("dotenv").config();
 
-if (process.env.ignoreCertificate) {
+if (stringToBoolean(process.env.ignoreCertificate)) {
 	app.commandLine.appendSwitch("ignore-certificate-errors");
 }
 
-let dataPath = null;
+let dataDirectory: string;
 
-if (process.env.localData) {
-	dataPath = path.join(__dirname, "userData");
+if (stringToBoolean(process.env.localData)) {
+	dataDirectory = path.join(__dirname, "userData");
 } else {
-	dataPath = app.getPath("userData");
+	dataDirectory = app.getPath("userData");
 }
 
-if (!fs.existsSync(dataPath)) {
-	fs.mkdirSync(dataPath);
+if (!fs.existsSync(dataDirectory)) {
+	fs.mkdirSync(dataDirectory, { recursive: true });
 }
 
-dataPath = path.join(dataPath, "userData.json");
+let dataPath = path.join(dataDirectory, "userData.json");
 
 //TODO Upgrade Hash
 
-function getUserData(event, hash) {
-	return new Promise((resolve) => {
+function getUserData(event: IpcMainInvokeEvent, hash: string) {
+	return new Promise<unknown>((resolve) => {
 		if (fs.existsSync(dataPath)) {
-			if (process.env.NoEncryptData) {
+			if (stringToBoolean(process.env.NoEncryptData)) {
 				resolve(
 					JSON.parse(fs.readFileSync(dataPath, { flag: "r", encoding: "utf-8" })),
 				);
@@ -81,12 +85,12 @@ function getUserData(event, hash) {
 			decipher.write(encrypted, "base64");
 			decipher.end();
 		} else {
-			return null;
+			resolve(null);
 		}
 	});
 }
 
-function writeUserData(event, data, hash) {
+function writeUserData(event: IpcMainInvokeEvent, data: unknown, hash: string) {
 	let key = Buffer.from(hash, "hex");
 
 	let iv = Buffer.alloc(16);
@@ -102,20 +106,18 @@ function writeUserData(event, data, hash) {
 
 	fs.writeFileSync(
 		dataPath,
-		!process.env.NoEncryptData ? encrypted : JSON.stringify(data),
+		!stringToBoolean(process.env.NoEncryptData) ? encrypted : JSON.stringify(data),
 		{
 			flag: "w",
 		},
 	);
 }
 
-function changeUsername(event, username) {
-	//TODO make sure special chars are not allowed in user names
-	dataPath =
-		dataPath.replaceAll(/[^\\\/]*?\.json/gi, "") +
-		"userData-" +
-		username.replaceAll("/", "") +
-		".json";
+function changeUsername(event: IpcMainInvokeEvent, username: string) {
+	dataPath = path.join(
+		dataDirectory,
+		`userData-${encodeURIComponent(username)}.json`,
+	);
 }
 
 function createKeyPair() {
@@ -128,7 +130,7 @@ function createKeyPair() {
 	};
 }
 
-function signKey(event, pub, priv) {
+function signKey(event: IpcMainInvokeEvent, pub: string, priv: string) {
 	let sig = secp256k1.sign(Base64.toUint8Array(pub), Base64.toUint8Array(priv));
 
 	return {
@@ -137,14 +139,19 @@ function signKey(event, pub, priv) {
 	};
 }
 
-function getSharedSecret(event, priv, pub) {
+function getSharedSecret(event: IpcMainInvokeEvent, priv: string, pub: string) {
 	let intPriv = Base64.toUint8Array(priv);
 	let intPub = Base64.toUint8Array(pub);
 
 	return Base64.fromUint8Array(secp256k1.getSharedSecret(intPriv, intPub));
 }
 
-function verifySig(event, sig, signedContent, pub) {
+function verifySig(
+	event: IpcMainInvokeEvent,
+	sig: KeySignature,
+	signedContent: string,
+	pub: string,
+) {
 	return secp256k1.verify(
 		{
 			r: BigInt(sig.r),
@@ -155,18 +162,17 @@ function verifySig(event, sig, signedContent, pub) {
 	);
 }
 
-function hkdf(event, input, info) {
+function hkdf(event: IpcMainInvokeEvent, input: string, info: string) {
 	let secret = Base64.toUint8Array(input);
 	return Base64.fromUint8Array(
 		new Uint8Array(hkdfSync("sha256", secret, "", info, 32)),
 	);
 }
 
-function encrypt(event, hash, text) {
+function encrypt(event: IpcMainInvokeEvent, hash: string, text: string) {
 	let key = Base64.toUint8Array(hash);
 
-	let iv = Buffer.alloc(16);
-	iv = new Uint8Array(randomFillSync(iv));
+	const iv = randomFillSync(Buffer.alloc(16));
 
 	const cipher = createCipheriv("aes-256-cbc", key, iv);
 
@@ -177,8 +183,8 @@ function encrypt(event, hash, text) {
 	return (encrypted = Base64.fromUint8Array(iv) + ":" + encrypted);
 }
 
-function decrypt(event, hash, text) {
-	return new Promise((resolve) => {
+function decrypt(event: IpcMainInvokeEvent, hash: string, text: string) {
+	return new Promise<string>((resolve) => {
 		let key = Base64.toUint8Array(hash);
 
 		let encriptedDataArr = text.split(":");
@@ -206,7 +212,11 @@ function decrypt(event, hash, text) {
 	});
 }
 
-function createNotification(event, title, body) {
+function createNotification(
+	event: IpcMainInvokeEvent,
+	title: string,
+	body: string,
+) {
 	console.log("notification");
 	new Notification({
 		title: title,

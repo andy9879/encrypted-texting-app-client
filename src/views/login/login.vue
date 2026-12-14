@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from "vue";
 // const fs = window.electron.fs;
 
@@ -10,7 +10,7 @@ import { useClientDataStore } from "@/stores/clientData";
 
 let clientData = useClientDataStore();
 
-import { socket, socketInit, socketGlobalListeners } from "@/scripts/socket";
+import { socket, socketInit } from "@/scripts/socket";
 import * as serverApi from "@/scripts/serverApi";
 
 import {
@@ -20,16 +20,16 @@ import {
 } from "@/scripts/manageKeys";
 
 import router from "@/router";
-import sha256 from "js-sha256";
+import { sha256 } from "js-sha256";
 
-import * as refreshToken from "@/scripts/refreshToken";
+import { setRefreshEnabled } from "@/scripts/refreshToken";
 
 async function connectToServer() {
 	//TODO Add error handling
-	refreshToken.enableRefresh = true;
+	setRefreshEnabled(true);
 
 	function connected() {
-		return new Promise((resolve) => {
+		return new Promise<void>((resolve) => {
 			//TODO setup listener before connection
 			socketInit();
 
@@ -83,8 +83,10 @@ async function createAccount() {
 
 	loadingWheel.value = true;
 
-	serverApi.url = loginFormData.value.address;
-	serverApi.port = loginFormData.value.port;
+	serverApi.setServerConfig({
+		url: loginFormData.value.address,
+		port: loginFormData.value.port
+	});
 
 	let iK = await createKeyPair();
 
@@ -99,16 +101,15 @@ async function createAccount() {
 	sK.sig = await signKey(sK.pub, iK.priv);
 
 	try {
-		var res = await (
-			await serverApi.createAccount({
-				...loginFormData.value,
-				iK: iK.pub,
-				sK: {
-					pub: sK.pub,
-					sig: sK.sig,
-				},
-			})
-		).json();
+		var res = await serverApi.createAccount({
+			username: loginFormData.value.username,
+			password: loginFormData.value.password,
+			iK: iK.pub,
+			sK: {
+				pub: sK.pub,
+				sig: sK.sig,
+			},
+		});
 	} catch {
 		loadingWheel.value = false;
 		formError.value = "Account creation failed";
@@ -128,9 +129,9 @@ async function createAccount() {
 
 		clientData.data.username = loginFormData.value.username;
 
-		clientData.passwdHash = sha256(loginFormData.value.password);
+		clientData.passwordHash = sha256(loginFormData.value.password);
 
-		clientData.writeData();
+		await clientData.writeData();
 	} else if (res.status === "usernameExists") {
 		loadingWheel.value = false;
 		formError.value = "Username already exists";
@@ -144,10 +145,15 @@ async function login() {
 	//TODO error handling for not being able to find userData file
 	loadingWheel.value = true;
 
-	serverApi.url = loginFormData.value.address;
-	serverApi.port = loginFormData.value.port;
+	serverApi.setServerConfig({
+		url: loginFormData.value.address,
+		port: loginFormData.value.port
+	});
 	try {
-		var res = await (await serverApi.login(loginFormData.value)).json();
+		var res = await serverApi.login({
+			username: loginFormData.value.username,
+			password: loginFormData.value.password,
+		});
 	} catch {
 		formError.value = "login failed";
 		loadingWheel.value = false;
@@ -160,15 +166,27 @@ async function login() {
 		return;
 	} else if (res.status === "successfullyLoggedIn") {
 		let userData = res;
-		await clientData.changeUsername(loginFormData.value.username);
-		clientData.passwdHash = sha256(loginFormData.value.password);
-		await clientData.loadData();
+
+		try {
+			await clientData.changeUsername(loginFormData.value.username);
+			clientData.passwordHash = sha256(loginFormData.value.password);
+			await clientData.loadData();
+		} catch (error) {
+			console.error("Failed to load local account data:", error);
+			formError.value = "Local account data could not be loaded";
+			loadingWheel.value = false;
+			return;
+		}
+
 		serverData.profilePicture = userData.profilePicture;
 		serverData.friendRequests.incoming = userData.friendRequests.incoming;
 		serverData.friendRequests.outgoing = userData.friendRequests.outgoing;
 		serverData.refreshToken = userData.refreshToken;
 		serverData.jwt = userData.jwt;
-		serverData.incomingMessages = userData.incomingMessages;
+		serverData.incomingMessages = userData.IncomingMessages;
+		clientData.data.id = userData.id;
+		clientData.data.username = userData.username;
+		await clientData.writeData();
 		connectToServer();
 
 		console.log("Logged In");
