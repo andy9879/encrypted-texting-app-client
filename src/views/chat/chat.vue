@@ -51,7 +51,7 @@ watch(selectedFriendId, () => {
 })
 
 async function send (text: string) {
-	if (!showServer.value || selectedFriendId.value === null) return
+	if (selectedFriendId.value === null) return
 
 	let friend = clientData.data.friends.find(
 		friend => friend.id === selectedFriendId.value
