@@ -2,6 +2,7 @@ import { addKeyBundle } from "./serverApi";
 import { useClientDataStore } from "@/stores/clientData";
 import { v4 as uuid } from "uuid";
 import { requestPreKeyBundle as requestPreKeyBundleReq } from "@/scripts/serverApi.js";
+import { manageKeys as tauriManageKeys } from "@/tauri";
 import type {
 	AvailableKeyBundle,
 	KeySignature,
@@ -11,16 +12,16 @@ import type {
 } from "../../types/common";
 
 export async function createKeyPair() {
-	return await window.manageKeys.createKeyPair();
+	return await tauriManageKeys.createKeyPair();
 }
 
 export async function signKey(pub: string, priv: string) {
 	//TODO Hash pub key before siging
-	return await window.manageKeys.signKey(pub, priv);
+	return await tauriManageKeys.signKey(pub, priv);
 }
 
 export async function getSharedSecret(pub: string, priv: string) {
-	return await window.manageKeys.getSharedSecret(pub, priv);
+	return await tauriManageKeys.getSharedSecret(pub, priv);
 }
 
 export async function verifySig(
@@ -28,19 +29,19 @@ export async function verifySig(
 	signedContent: string,
 	pub: string,
 ) {
-	return await window.manageKeys.verifySig(sig, signedContent, pub);
+	return await tauriManageKeys.verifySig(sig, signedContent, pub);
 }
 
 export async function hkdf(input: string, info: string) {
-	return await window.manageKeys.hkdf(input, info);
+	return await tauriManageKeys.hkdf(input, info);
 }
 
 export async function encrypt(hash: string, text: string) {
-	return await window.manageKeys.encrypt(hash, text);
+	return await tauriManageKeys.encrypt(hash, text);
 }
 
 export async function decrypt(hash: string, text: string) {
-	return await window.manageKeys.decrypt(hash, text);
+	return await tauriManageKeys.decrypt(hash, text);
 }
 
 export async function checkPreKeyBundles() {
@@ -53,7 +54,7 @@ export async function checkPreKeyBundles() {
 	let keyBundle: StoredKeyBundle[] = [];
 
 	for (let i = 0; i < 100; i++) {
-		let key = await window.manageKeys.createKeyPair();
+		let key = await tauriManageKeys.createKeyPair();
 		keyBundle.push({
 			...key,
 			id: uuid(),

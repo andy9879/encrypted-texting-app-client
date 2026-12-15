@@ -1,5 +1,6 @@
 // stores/counter.js
 import { defineStore } from "pinia";
+import { manageFiles } from "@/tauri";
 import type { StoredKeyBundle } from "../../types/common";
 
 export const useClientDataStore = defineStore("ClientDataStore", {
@@ -65,7 +66,7 @@ export const useClientDataStore = defineStore("ClientDataStore", {
 	}),
 	actions: {
 		async loadData() {
-			const storedData = await window.manageFiles.getUserData(this.passwordHash);
+			const storedData = await manageFiles.getUserData(this.passwordHash);
 
 			if (storedData === null) {
 				throw new Error("Local user data was not found");
@@ -74,13 +75,13 @@ export const useClientDataStore = defineStore("ClientDataStore", {
 			this.data = storedData as typeof this.data;
 		},
 		async writeData() {
-			await window.manageFiles.writeUserData(
+			await manageFiles.writeUserData(
 				JSON.parse(JSON.stringify(this.data)),
 				this.passwordHash,
 			);
 		},
 		async changeUsername(username: string) {
-			await window.manageFiles.changeUsername(username);
+			await manageFiles.changeUsername(username);
 		},
 	},
 });

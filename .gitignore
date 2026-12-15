@@ -32,10 +32,11 @@ coverage
 out/
 
 .history
-.electron
 certs
 
 *.env
 
 userData
 test.js
+src-tauri/target
+src-tauri/gen/schemas

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from "vue";
-// const fs = window.electron.fs;
 
 import { useServerDataStore } from "@/stores/serverData";
 

@@ -25,6 +25,14 @@ export default defineConfig(() => {
 			vueJsx(),
 		],
 		base: "",
+		clearScreen: false,
+		server: {
+			port: 5173,
+			strictPort: true,
+			watch: {
+				ignored: ["**/src-tauri/target/**", "**/src-tauri/gen/**"],
+			},
+		},
 		css: {
 			preprocessorOptions: {
 				scss: {
